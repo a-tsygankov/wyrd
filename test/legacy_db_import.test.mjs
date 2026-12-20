@@ -30,3 +30,10 @@ test("transform prefixes app tables and drops wrangler bookkeeping", () => {
 test("transform refuses rows for a table it was not told about", () => {
     assert.throws(() => transform(DUMP, "p_", ["a"]), /unknown table "b"/);
 });
+
+test("transform empties seeded tables before copying into them", () => {
+    const { sql, counts } = transform(DUMP, "p_", ["a", "b"], ["b"]);
+    assert.deepEqual(counts, { a: 2, b: 1 });
+    assert.match(sql, /^PRAGMA defer_foreign_keys=TRUE;\nDELETE FROM "p_b";\n/);
+    assert.throws(() => transform(DUMP, "p_", ["a", "b"], ["c"]), /--replace c is not in --tables/);
+});

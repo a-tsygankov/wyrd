@@ -11,7 +11,12 @@
  * prefixed tables and before `wrangler deploy` switches the worker over:
  *
  *   node legacy-db-import.mjs --legacy wyrd-db --target DB --prefix wyrd_ \
- *     --tables telemetry_events,duel_log --out ../../legacy-export [--local]
+ *     --tables telemetry_events,duel_log --out ../../legacy-export \
+ *     [--replace fetch_gate] [--local]
+ *
+ * --replace names tables that a migration seeds (so they are never empty on
+ * a fresh database): the import empties them first and then copies the
+ * legacy rows, so the result is an exact copy of the legacy data.
  *
  * Idempotent through the `<prefix>legacy_import` marker table (created by
  * the baseline migration):
@@ -62,8 +67,9 @@ const INSERT = /^INSERT INTO "([^"]+)" /;
  * after this script was written cannot be dropped silently.
  * Returns the SQL to import and the row count per (unprefixed) table.
  */
-export function transform(dump, prefix, tables) {
+export function transform(dump, prefix, tables, replace = []) {
     const known = new Set(tables);
+    for (const t of replace) if (!known.has(t)) throw new Error(`--replace ${t} is not in --tables`);
     const counts = Object.fromEntries(tables.map(t => [t, 0]));
     const kept = [];
     for (const stmt of splitStatements(dump)) {
@@ -78,7 +84,8 @@ export function transform(dump, prefix, tables) {
     }
     // Rows reference each other (FKs, triggers); D1 enforces foreign keys,
     // so defer the checks to the end of the import like the dump does.
-    return { sql: ["PRAGMA defer_foreign_keys=TRUE;", ...kept].join("\n") + "\n", counts };
+    const clear = replace.map(t => `DELETE FROM "${prefix}${t}";`);
+    return { sql: ["PRAGMA defer_foreign_keys=TRUE;", ...clear, ...kept].join("\n") + "\n", counts };
 }
 
 function parseArgs(argv) {
@@ -91,7 +98,9 @@ function parseArgs(argv) {
     for (const k of ["legacy", "target", "prefix", "tables", "out"]) {
         if (!args[k]) throw new Error(`missing --${k}`);
     }
-    args.tables = args.tables.split(",").map(s => s.trim()).filter(Boolean);
+    const list = v => (v ?? "").split(",").map(s => s.trim()).filter(Boolean);
+    args.tables = list(args.tables);
+    args.replace = list(args.replace);
     return args;
 }
 
@@ -125,7 +134,8 @@ function main() {
         .map(t => `(SELECT count(*) FROM "${a.prefix}${t}") AS "${t}"`)
         .join(", ");
     const before = query(a.target, `SELECT ${countSql}`, mode)[0];
-    const busy = a.tables.filter(t => before[t] !== 0);
+    // Seeded tables are never empty on a fresh database; the import replaces them.
+    const busy = a.tables.filter(t => before[t] !== 0 && !a.replace.includes(t));
     if (busy.length > 0) {
         throw new Error(
             `target tables already hold rows (${busy.map(t => a.prefix + t).join(", ")}) ` +
@@ -140,7 +150,7 @@ function main() {
     // Full dump (schema + data) is the backup kept as a CI artifact.
     wrangler(["d1", "export", a.legacy, "--output", full], mode);
     wrangler(["d1", "export", a.legacy, "--no-schema", "--output", data], mode);
-    const { sql, counts } = transform(readFileSync(data, "utf8"), a.prefix, a.tables);
+    const { sql, counts } = transform(readFileSync(data, "utf8"), a.prefix, a.tables, a.replace);
     writeFileSync(rewritten, sql);
     log(`exported ${a.legacy}: ${JSON.stringify(counts)}`);
 
