@@ -103,13 +103,35 @@ jobs:
         with: { node-version: '22', cache: 'pnpm' }
       - run: pnpm install --frozen-lockfile
         working-directory: .
-      # Wrangler tracks applied migrations in d1_migrations, so this is
+      # Wrangler tracks applied migrations in wyrd_d1_migrations on the
+      # shared feedme2-db (wrangler.toml migrations_table), so this is
       # idempotent and safe to rerun.
       - name: Apply D1 migrations
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_KEY }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: pnpm db:migrate:remote
+      # One-off (Dec 2026 consolidation): copy wyrd's rows from the legacy
+      # wyrd-db into the wyrd_ tables on feedme2-db before the worker that
+      # reads them ships. Verifies row counts, then records the copy in
+      # wyrd_legacy_import, so every later deploy skips it. Refuses, and so
+      # blocks the deploy, if the target tables already hold rows without
+      # that record. Never writes to wyrd-db.
+      - name: Import legacy wyrd-db data
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_KEY }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: >-
+          node ../../scripts/legacy-db-import.mjs --legacy wyrd-db --target DB
+          --prefix wyrd_ --tables telemetry_events,duel_log --out ../../legacy-export
+      # The full export of wyrd-db taken just before the copy: the backup.
+      - name: Keep the legacy export
+        if: always() && hashFiles('legacy-export/**') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: legacy-wyrd-db-export
+          path: legacy-export/
+          retention-days: 90
       - name: Deploy Worker
         uses: cloudflare/wrangler-action@v3
         with:

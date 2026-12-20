@@ -12,7 +12,7 @@ async function post(body: unknown): Promise<Response> {
 }
 
 async function logCount(): Promise<number> {
-    const row = await env.DB.prepare("SELECT COUNT(*) AS n FROM duel_log").first<{ n: number }>();
+    const row = await env.DB.prepare("SELECT COUNT(*) AS n FROM wyrd_duel_log").first<{ n: number }>();
     return row?.n ?? 0;
 }
 
@@ -30,7 +30,7 @@ describe("POST /api/duel/resolve", () => {
         expect(await logCount()).toBe(before + 1);
 
         const row = await env.DB.prepare(
-            "SELECT spell, reaction, seal_awarded_to FROM duel_log ORDER BY ts DESC LIMIT 1"
+            "SELECT spell, reaction, seal_awarded_to FROM wyrd_duel_log ORDER BY ts DESC LIMIT 1"
         ).first<{ spell: string; reaction: string | null; seal_awarded_to: string | null }>();
         expect(row).toEqual({ spell: "FIRE SEEK ENEMY", reaction: null, seal_awarded_to: "player" });
     });
@@ -39,7 +39,7 @@ describe("POST /api/duel/resolve", () => {
         const res = await post({ spellTokens: ["FIRE", "SEEK", "ENEMY"], reaction: "null" });
         expect(res.status).toBe(200);
         const row = await env.DB.prepare(
-            "SELECT reaction FROM duel_log ORDER BY ts DESC, rowid DESC LIMIT 1"
+            "SELECT reaction FROM wyrd_duel_log ORDER BY ts DESC, rowid DESC LIMIT 1"
         ).first<{ reaction: string | null }>();
         expect(row?.reaction).toBe("null");
     });

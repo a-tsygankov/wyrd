@@ -14,7 +14,7 @@ Current implementation focus: **M0 — grammar**, with a playable browser duel P
 | `packages/wyrd-simulation` | seeded RNG, legal-spell enumeration, heuristic bot, telegraph presets | bundled into web |
 | `apps/duel-sim` | text-only duel simulator boundary (M2) | — |
 | `apps/web` | static PWA duel POC + Pages Functions `/api/*` proxy | Cloudflare Pages `wyrd-web` |
-| `apps/api` | Hono Worker `wyrd-api` on D1 `wyrd-db`; migrations in `apps/api/migrations/` | Cloudflare Workers |
+| `apps/api` | Hono Worker `wyrd-api` on the shared D1 `feedme2-db` (tables prefixed `wyrd_`); migrations in `apps/api/migrations/` | Cloudflare Workers |
 
 ## Development
 

@@ -135,7 +135,7 @@ export function parseBatch(body: unknown): TelemetryEvent[] {
 }
 
 const INSERT =
-    "INSERT INTO telemetry_events (id, ts, event, session_id, match_seed, round, scenario_id, telegraph_preset, telegraph, opponent_spell, player_spell, player_reaction, opponent_reaction, player_seals, opponent_seals, player_gained, opponent_gained, time_to_commit_ms, web_version, mode, rules, end_reason, scries, weather, sudden_death, pressed_by, retreated_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+    "INSERT INTO wyrd_telemetry_events (id, ts, event, session_id, match_seed, round, scenario_id, telegraph_preset, telegraph, opponent_spell, player_spell, player_reaction, opponent_reaction, player_seals, opponent_seals, player_gained, opponent_gained, time_to_commit_ms, web_version, mode, rules, end_reason, scries, weather, sudden_death, pressed_by, retreated_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
 export const telemetryRouter = new Hono<{ Bindings: Bindings }>()
     .post("/", async c => {
@@ -194,19 +194,19 @@ export const telemetryRouter = new Hono<{ Bindings: Bindings }>()
         const db = c.env.DB;
         const totals = await db
             .prepare(
-                "SELECT SUM(event = 'round') AS rounds, SUM(event = 'rematch') AS rematches, COUNT(DISTINCT session_id) AS sessions FROM telemetry_events"
+                "SELECT SUM(event = 'round') AS rounds, SUM(event = 'rematch') AS rematches, COUNT(DISTINCT session_id) AS sessions FROM wyrd_telemetry_events"
             )
             .first<{ rounds: number | null; rematches: number | null; sessions: number }>();
         const rows = (
             await db
                 .prepare(
-                    "SELECT scenario_id, COALESCE(player_reaction, 'none') AS reaction, COUNT(*) AS n, SUM(player_gained > 0) AS scored FROM telemetry_events WHERE event = 'round' GROUP BY scenario_id, reaction"
+                    "SELECT scenario_id, COALESCE(player_reaction, 'none') AS reaction, COUNT(*) AS n, SUM(player_gained > 0) AS scored FROM wyrd_telemetry_events WHERE event = 'round' GROUP BY scenario_id, reaction"
                 )
                 .all<{ scenario_id: string | null; reaction: string; n: number; scored: number }>()
         ).results;
         const times = (
             await db
-                .prepare("SELECT scenario_id, time_to_commit_ms FROM telemetry_events WHERE event = 'round' AND time_to_commit_ms IS NOT NULL ORDER BY time_to_commit_ms")
+                .prepare("SELECT scenario_id, time_to_commit_ms FROM wyrd_telemetry_events WHERE event = 'round' AND time_to_commit_ms IS NOT NULL ORDER BY time_to_commit_ms")
                 .all<{ scenario_id: string | null; time_to_commit_ms: number }>()
         ).results;
 
@@ -235,13 +235,13 @@ export const telemetryRouter = new Hono<{ Bindings: Bindings }>()
         const perRules = (
             await db
                 .prepare(
-                    "SELECT rules, mode, SUM(event = 'round') AS rounds, SUM(event = 'match_end') AS matches, SUM(event = 'match_end' AND end_reason = 'resolve') AS by_resolve, SUM(event = 'rematch') AS rematches, SUM(event = 'round' AND player_gained > 0) AS scored, SUM(CASE WHEN event = 'round' THEN scries ELSE 0 END) AS scries, COUNT(DISTINCT session_id) AS sessions FROM telemetry_events GROUP BY rules, mode"
+                    "SELECT rules, mode, SUM(event = 'round') AS rounds, SUM(event = 'match_end') AS matches, SUM(event = 'match_end' AND end_reason = 'resolve') AS by_resolve, SUM(event = 'rematch') AS rematches, SUM(event = 'round' AND player_gained > 0) AS scored, SUM(CASE WHEN event = 'round' THEN scries ELSE 0 END) AS scries, COUNT(DISTINCT session_id) AS sessions FROM wyrd_telemetry_events GROUP BY rules, mode"
                 )
                 .all<{ rules: string; mode: string; rounds: number; matches: number; by_resolve: number; rematches: number; scored: number; scries: number; sessions: number }>()
         ).results;
         const rulesTimes = (
             await db
-                .prepare("SELECT rules, time_to_commit_ms FROM telemetry_events WHERE event = 'round' AND time_to_commit_ms IS NOT NULL ORDER BY time_to_commit_ms")
+                .prepare("SELECT rules, time_to_commit_ms FROM wyrd_telemetry_events WHERE event = 'round' AND time_to_commit_ms IS NOT NULL ORDER BY time_to_commit_ms")
                 .all<{ rules: string; time_to_commit_ms: number }>()
         ).results;
         const timesByRules = new Map<string, number[]>();

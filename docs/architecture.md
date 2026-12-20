@@ -86,7 +86,7 @@ Remain browser-first. The POC exists to answer:
 | Persistence | Cloudflare D1 (SQLite), migrations in `apps/api/migrations/` |
 | Authentication | none in POC; anonymous session id next |
 | Hosting UI | **Cloudflare Pages** `wyrd-web` (per-branch previews) |
-| Hosting API | **Cloudflare Workers** `wyrd-api` (+ D1 `wyrd-db`) |
+| Hosting API | **Cloudflare Workers** `wyrd-api` (+ shared D1 `feedme2-db`, tables `wyrd_*`) |
 | CI/CD | GitHub Actions `deploy.yml`: tests → migrations → worker → Pages |
 | Tests | Node tests, vitest (workers pool), fast-check (planned), Playwright (planned) |
 

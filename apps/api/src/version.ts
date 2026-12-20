@@ -2,7 +2,7 @@
  * Tier versions:
  * - worker: apps/api/package.json, auto-bumped by the pre-commit hook,
  *   inlined at build time via the JSON import.
- * - schema: the latest APPLIED migration, from wrangler's d1_migrations
+ * - schema: the latest APPLIED migration, from wrangler's wyrd_d1_migrations
  *   tracker at runtime - truthful even when the worker ships ahead of
  *   a migration, or a fresh local DB has none.
  */
@@ -25,7 +25,7 @@ export async function getSchemaVersion(db: D1Database): Promise<string | null> {
         const row = await db
             // ORDER BY id, not name: wrangler's tracker id is insertion-ordered
             // and does not depend on the zero-padded filename convention.
-            .prepare("SELECT name FROM d1_migrations ORDER BY id DESC LIMIT 1")
+            .prepare("SELECT name FROM wyrd_d1_migrations ORDER BY id DESC LIMIT 1")
             .first<{ name: string }>();
         return row?.name ?? null;
     } catch (err) {

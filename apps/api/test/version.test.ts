@@ -32,7 +32,7 @@ describe("getSchemaVersion", () => {
     it("returns null when the tracker table is absent", async () => {
         const fresh = {
             prepare: () => ({
-                first: () => Promise.reject(new Error("D1_ERROR: no such table: d1_migrations"))
+                first: () => Promise.reject(new Error("D1_ERROR: no such table: wyrd_d1_migrations"))
             })
         } as unknown as D1Database;
         expect(await getSchemaVersion(fresh)).toBeNull();

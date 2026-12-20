@@ -9,7 +9,7 @@ for one-offs and one-time setup.
 | `./scripts/deploy.sh --api` / `deploy.ps1 -Api` | Apply D1 migrations + `wrangler deploy` |
 | `./scripts/deploy.sh --web` / `deploy.ps1 -Web` | Build the static client + `wrangler pages deploy` |
 | `./scripts/deploy.sh --all` / `deploy.ps1 -All` | api + web |
-| `./scripts/setup-secrets.local.ps1 -Provision` | One-time: create D1 `wyrd-db` + Pages project `wyrd-web` (paste the D1 id into `apps/api/wrangler.toml`) |
+| `./scripts/setup-secrets.local.ps1 -Provision` | One-time: create Pages project `wyrd-web`. The D1 is the shared `feedme2-db` (already in `apps/api/wrangler.toml`), so nothing to create |
 | `./scripts/setup-secrets.local.ps1 -GitHub` | Set GitHub Actions secrets via `gh secret set` |
 | `./scripts/setup-secrets.local.ps1 -Cloudflare` | Set Worker secrets via `wrangler secret put` (none declared yet) |
 | `./scripts/setup-secrets.local.ps1 -All` | GitHub + Cloudflare secrets in one go |

@@ -108,14 +108,11 @@ function Resolve-SecretValue([string]$Name, [string]$Value) {
 if ($Provision) {
     Write-Host '-- provision (one-time) --' -ForegroundColor Cyan
     if ($DryRun) {
-        Write-Host '  [dry-run] wrangler d1 create wyrd-db'
         Write-Host '  [dry-run] (apps/web) wrangler pages project create wyrd-web --production-branch=main --force'
     } else {
-        Push-Location apps/api
-        try {
-            pnpm exec wrangler d1 create wyrd-db
-            if ($LASTEXITCODE -ne 0) { throw 'wrangler d1 create wyrd-db failed (already exists? use `wrangler d1 list` for the id)' }
-        } finally { Pop-Location }
+        # No D1 to create: since Dec 2026 wyrd uses the shared feedme2-db
+        # (apps/api/wrangler.toml), which keeps the account under the free
+        # plan's 10-database limit.
         # From apps/web, not apps/api: wrangler >= 4.14x delegates `pages
         # project create` to Pages-on-Workers and would read the worker's
         # wrangler.toml as the project config (seen 2026-09-26: it tried to

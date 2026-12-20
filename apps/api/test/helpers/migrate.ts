@@ -1,6 +1,6 @@
 /**
  * Apply every migration in apps/api/migrations/ to the test D1, and
- * record it in wrangler's own `d1_migrations` tracker the way
+ * record it in wrangler's own `wyrd_d1_migrations` tracker the way
  * `wrangler d1 migrations apply` would - so /api/version reports a
  * schema version in tests exactly as it does in production.
  *
@@ -34,10 +34,10 @@ export function splitStatements(sql: string): string[] {
 
 export async function applyAllMigrations(): Promise<void> {
     await env.DB.exec(
-        "CREATE TABLE IF NOT EXISTS d1_migrations (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT UNIQUE, applied_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP)"
+        "CREATE TABLE IF NOT EXISTS wyrd_d1_migrations (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT UNIQUE, applied_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP)"
     );
     const applied = new Set(
-        (await env.DB.prepare("SELECT name FROM d1_migrations").all<{ name: string }>()).results.map(r => r.name)
+        (await env.DB.prepare("SELECT name FROM wyrd_d1_migrations").all<{ name: string }>()).results.map(r => r.name)
     );
     for (const m of MIGRATIONS) {
         if (applied.has(m.name)) continue;
@@ -46,6 +46,6 @@ export async function applyAllMigrations(): Promise<void> {
         // string as one statement, matching how the real D1 migration runner
         // executes each statement it splits out.
         for (const stmt of splitStatements(m.sql)) await env.DB.prepare(stmt).run();
-        await env.DB.prepare("INSERT INTO d1_migrations (name) VALUES (?)").bind(m.name).run();
+        await env.DB.prepare("INSERT INTO wyrd_d1_migrations (name) VALUES (?)").bind(m.name).run();
     }
 }
