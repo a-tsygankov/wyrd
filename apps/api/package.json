@@ -1,7 +1,7 @@
 {
     "name": "@wyrd/api",
     "private": true,
-    "version": "0.0.25",
+    "version": "0.0.26",
     "type": "module",
     "scripts": {
         "dev": "wrangler dev --port 8787",
@@ -9,8 +9,8 @@
         "typecheck": "tsc --noEmit",
         "test": "vitest run",
         "test:watch": "vitest",
-        "db:migrate:local": "wrangler d1 migrations apply wyrd-db --local",
-        "db:migrate:remote": "wrangler d1 migrations apply wyrd-db --remote"
+        "db:migrate:local": "wrangler d1 migrations apply DB --local",
+        "db:migrate:remote": "wrangler d1 migrations apply DB --remote"
     },
     "dependencies": {
         "hono": "^4.6.0"

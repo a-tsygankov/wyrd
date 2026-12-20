@@ -57,7 +57,7 @@ export const duelRouter = new Hono<{ Bindings: Bindings }>().post("/resolve", as
     });
 
     await c.env.DB.prepare(
-        "INSERT INTO duel_log (id, ts, caster, spell, reaction, seal_awarded_to, steps) VALUES (?, ?, ?, ?, ?, ?, ?)"
+        "INSERT INTO wyrd_duel_log (id, ts, caster, spell, reaction, seal_awarded_to, steps) VALUES (?, ?, ?, ?, ?, ?, ?)"
     )
         .bind(
             crypto.randomUUID(),

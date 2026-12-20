@@ -31,7 +31,7 @@ async function post(body: unknown): Promise<Response> {
 }
 
 async function count(): Promise<number> {
-    const row = await env.DB.prepare("SELECT COUNT(*) AS n FROM telemetry_events").first<{ n: number }>();
+    const row = await env.DB.prepare("SELECT COUNT(*) AS n FROM wyrd_telemetry_events").first<{ n: number }>();
     return row?.n ?? 0;
 }
 
@@ -46,7 +46,7 @@ describe("POST /api/telemetry", () => {
         expect(await count()).toBe(before + 2);
 
         const row = await env.DB.prepare(
-            "SELECT session_id, match_seed, round, scenario_id, telegraph_preset, telegraph, opponent_spell, player_spell, player_reaction, opponent_reaction, player_seals, opponent_seals, player_gained, opponent_gained, time_to_commit_ms, web_version, mode, rules, end_reason, scries, event FROM telemetry_events WHERE event = 'round' ORDER BY ts DESC LIMIT 1"
+            "SELECT session_id, match_seed, round, scenario_id, telegraph_preset, telegraph, opponent_spell, player_spell, player_reaction, opponent_reaction, player_seals, opponent_seals, player_gained, opponent_gained, time_to_commit_ms, web_version, mode, rules, end_reason, scries, event FROM wyrd_telemetry_events WHERE event = 'round' ORDER BY ts DESC LIMIT 1"
         ).first<Record<string, unknown>>();
         expect(row).toEqual({
             session_id: roundEvent.sessionId,
@@ -80,7 +80,7 @@ describe("POST /api/telemetry", () => {
         expect(res.status).toBe(202);
         expect(await count()).toBe(before + 1);
         const row = await env.DB.prepare(
-            "SELECT scenario_id, player_reaction, opponent_reaction, mode FROM telemetry_events WHERE round = 9"
+            "SELECT scenario_id, player_reaction, opponent_reaction, mode FROM wyrd_telemetry_events WHERE round = 9"
         ).first<Record<string, unknown>>();
         expect(row).toEqual({ scenario_id: null, player_reaction: null, opponent_reaction: null, mode: "hotseat" });
         expect((await post({ ...roundEvent, mode: "lan" })).status).toBe(400);
@@ -92,11 +92,11 @@ describe("POST /api/telemetry", () => {
     it("stores the ruleset and how a match ended", async () => {
         const res = await post({ events: [{ ...roundEvent, round: 42, rules: "resolve" }, { ...roundEvent, event: "match_end", round: 43, rules: "resolve", endReason: "resolve" }] });
         expect(res.status).toBe(202);
-        const rows = (await env.DB.prepare("SELECT rules, end_reason, scries FROM telemetry_events WHERE round IN (42, 43) ORDER BY round").all<{ rules: string; end_reason: string | null; scries: number }>()).results;
+        const rows = (await env.DB.prepare("SELECT rules, end_reason, scries FROM wyrd_telemetry_events WHERE round IN (42, 43) ORDER BY round").all<{ rules: string; end_reason: string | null; scries: number }>()).results;
         expect(rows).toEqual([{ rules: "resolve", end_reason: null, scries: 0 }, { rules: "resolve", end_reason: "resolve", scries: 0 }]);
         const scried = await post({ ...roundEvent, round: 44, rules: "teeth", scries: 2 });
         expect(scried.status).toBe(202);
-        const row = await env.DB.prepare("SELECT scries FROM telemetry_events WHERE round = 44").first<{ scries: number }>();
+        const row = await env.DB.prepare("SELECT scries FROM wyrd_telemetry_events WHERE round = 44").first<{ scries: number }>();
         expect(row).toEqual({ scries: 2 });
     });
 
@@ -107,7 +107,7 @@ describe("POST /api/telemetry", () => {
         expect(staked.status).toBe(202);
         const retreat = await post({ ...roundEvent, round: 52, pressedBy: "opponent", retreatedBy: "player" });
         expect(retreat.status).toBe(202);
-        const rows = (await env.DB.prepare("SELECT weather, sudden_death, pressed_by, retreated_by FROM telemetry_events WHERE round IN (50, 51, 52) ORDER BY round").all<Record<string, unknown>>()).results;
+        const rows = (await env.DB.prepare("SELECT weather, sudden_death, pressed_by, retreated_by FROM wyrd_telemetry_events WHERE round IN (50, 51, 52) ORDER BY round").all<Record<string, unknown>>()).results;
         expect(rows).toEqual([
             { weather: null, sudden_death: 0, pressed_by: null, retreated_by: null },
             { weather: "hush", sudden_death: 1, pressed_by: "both", retreated_by: null },

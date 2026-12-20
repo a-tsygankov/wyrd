@@ -3,17 +3,18 @@ main = "src/index.ts"
 compatibility_date = "2025-01-01"
 compatibility_flags = ["nodejs_compat"]
 
-# Provisioned once with `scripts/setup-secrets.local.ps1 -Provision`
-# (or by hand: `wrangler d1 create wyrd-db`), then paste the printed
-# database_id below (done 2026-09-26). A placeholder is fine for `wrangler dev`, tests
-# and `--local` migrations (Miniflare never validates it); a remote
-# deploy refuses it.
+# Shared database (Dec 2026): wyrd moved off its own wyrd-db into
+# feedme2-db to stay under the free plan's 10-database limit. All wyrd
+# tables there are prefixed wyrd_, and wrangler tracks wyrd's migrations
+# in wyrd_d1_migrations so they never mix with feedme2's d1_migrations.
+# The legacy wyrd-db is kept, untouched, until it is deleted by hand.
 
 [[d1_databases]]
 binding = "DB"
-database_name = "wyrd-db"
-database_id = "68b495d9-ab5a-4a84-b996-702dc4c2de0e"
+database_name = "feedme2-db"
+database_id = "26f85bd9-ebb1-4bd3-9798-8cbd420481e3"
 migrations_dir = "migrations"
+migrations_table = "wyrd_d1_migrations"
 
 [vars]
 # What `wrangler deploy` ships. Local dev overrides via .dev.vars
